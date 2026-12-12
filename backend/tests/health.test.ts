@@ -16,3 +16,15 @@ describe('GET /api/health', () => {
     expect(res.body.error).toMatch(/not found/i);
   });
 });
+
+describe('error handling', () => {
+  it('answers malformed JSON with a 400', async () => {
+    const { app } = buildTestApp();
+    const res = await request(app)
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .send('{"email": ');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Malformed JSON body');
+  });
+});

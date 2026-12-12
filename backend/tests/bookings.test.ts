@@ -106,6 +106,19 @@ describe('Bookings API', () => {
       expect((await book(app, alice, MISSING_ID, { tickets: 1 })).status).toBe(404);
     });
 
+    it('never oversells under concurrent requests', async () => {
+      const { app, admin, alice } = await setup();
+      const event = await createEvent(app, admin, { seatsAvailable: 5 });
+
+      const results = await Promise.all(
+        Array.from({ length: 12 }, () => book(app, alice, event.id, { tickets: 1 })),
+      );
+
+      expect(results.filter((r) => r.status === 201)).toHaveLength(5);
+      expect(results.filter((r) => r.status === 409)).toHaveLength(7);
+      expect(await seatsOf(app, alice, event.id)).toBe(0);
+    });
+
     it('requires authentication', async () => {
       const { app, admin } = await setup();
       const event = await createEvent(app, admin);
