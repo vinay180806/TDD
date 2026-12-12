@@ -1,0 +1,35 @@
+
+ RUN  v3.2.7 ./frontend
+
+ ✓ src/api/client.test.ts > toSearchParams > drops empty filters and trims values 2ms
+ ✓ src/api/client.test.ts > toSearchParams > expands date-only values to a full-day range 2ms
+ ✓ src/api/client.test.ts > api client > sends the bearer token and JSON body 7ms
+ ✓ src/api/client.test.ts > api client > turns error responses into ApiError with the server message 2ms
+ ✓ src/api/client.test.ts > api client > signals session expiry on 401 when a token was sent 2ms
+ ✓ src/lib/eventStatus.test.ts > bookingAvailability > is bookable when seats remain and the event is in the future 2ms
+ ✓ src/lib/eventStatus.test.ts > bookingAvailability > is not bookable when sold out 1ms
+ ✓ src/lib/eventStatus.test.ts > bookingAvailability > is not bookable once the event has started 0ms
+ ✓ src/lib/eventStatus.test.ts > canCancelBooking > allows cancelling a confirmed booking for a future event 1ms
+ ✓ src/lib/eventStatus.test.ts > canCancelBooking > disallows cancelling an already cancelled booking 0ms
+ ✓ src/lib/eventStatus.test.ts > canCancelBooking > disallows cancelling once the event has started 0ms
+ ✓ src/lib/eventStatus.test.ts > formatting > formats prices in rupees 19ms
+ ✓ src/lib/eventStatus.test.ts > formatting > describes seat availability 0ms
+ ✓ src/components/BookingRow.test.tsx > BookingRow > shows the booking summary 57ms
+ ✓ src/components/EventCard.test.tsx > EventCard > shows the event details 91ms
+ ✓ src/components/BookingRow.test.tsx > BookingRow > offers Cancel for a confirmed booking of a future event 82ms
+ ✓ src/components/BookingRow.test.tsx > BookingRow > hides Cancel for a cancelled booking 4ms
+ ✓ src/components/BookingRow.test.tsx > BookingRow > hides Cancel once the event has started 3ms
+ ✓ src/components/EventCard.test.tsx > EventCard > calls onBook with the event when Book is clicked 77ms
+ ✓ src/components/EventCard.test.tsx > EventCard > disables the Book button when sold out 12ms
+ ✓ src/components/EventCard.test.tsx > EventCard > disables the Book button when the event has started 11ms
+ ✓ src/components/EventCard.test.tsx > EventCard > shows admin actions only when admin handlers are given 67ms
+ ✓ src/components/BookingDialog.test.tsx > BookingDialog > lets the user pick a ticket count and shows the running total 188ms
+ ✓ src/components/BookingDialog.test.tsx > BookingDialog > confirms with the chosen number of tickets 101ms
+ ✓ src/components/BookingDialog.test.tsx > BookingDialog > does not allow more tickets than seats available 106ms
+ ✓ src/components/BookingDialog.test.tsx > BookingDialog > shows the server error when booking fails 69ms
+
+ Test Files  5 passed (5)
+      Tests  26 passed (26)
+   Start at  10:13:13
+   Duration  3.52s (transform 241ms, setup 2.73s, collect 826ms, tests 917ms, environment 8.04s, prepare 1.14s)
+

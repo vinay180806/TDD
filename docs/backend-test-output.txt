@@ -1,0 +1,55 @@
+
+ RUN  v3.2.7 ./backend
+      Coverage enabled with v8
+
+getPath: MongoMemoryServer: Possible version conflict
+  SystemBinary version: "8.3.2"
+  Requested version:    "8.3.16"
+
+  Using SystemBinary!
+ ✓ tests/config.test.ts (2 tests) 183ms
+ ✓ tests/bookingService.unit.test.ts (8 tests) 198ms
+ ✓ tests/health.test.ts (3 tests) 371ms
+ ✓ tests/auth.test.ts (15 tests) 635ms
+ ✓ tests/events.test.ts (25 tests) 1328ms
+ ✓ tests/eventSearch.test.ts (14 tests) 1356ms
+ ✓ tests/bookings.test.ts (28 tests) 2117ms
+
+ Test Files  7 passed (7)
+      Tests  95 passed (95)
+   Start at  10:13:03
+   Duration  6.50s (transform 463ms, setup 8.28s, collect 5.15s, tests 6.19s, environment 4ms, prepare 2.38s)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |    98.3 |     92.4 |   97.61 |    98.3 |                   
+ src               |     100 |      100 |     100 |     100 |                   
+  app.ts           |     100 |      100 |     100 |     100 |                   
+  config.ts        |     100 |      100 |     100 |     100 |                   
+  container.ts     |     100 |      100 |     100 |     100 |                   
+  errors.ts        |     100 |      100 |     100 |     100 |                   
+ src/db            |   98.14 |    83.33 |      75 |   98.14 |                   
+  models.ts        |   97.77 |      100 |   66.66 |   97.77 | 100               
+  mongo.ts         |     100 |    66.66 |     100 |     100 | 12                
+ src/domain        |     100 |      100 |     100 |     100 |                   
+  types.ts         |     100 |      100 |     100 |     100 |                   
+ src/http          |   93.33 |    88.46 |     100 |   93.33 |                   
+  auth.ts          |     100 |     90.9 |     100 |     100 | 34                
+  errorHandler.ts  |   81.25 |    83.33 |     100 |   81.25 | 19-21             
+  validate.ts      |     100 |    88.88 |     100 |     100 | 9                 
+ src/repositories  |   98.85 |    85.96 |   96.15 |   98.85 |                   
+  ...Repository.ts |     100 |    86.66 |     100 |     100 | 60,84             
+  ...Repository.ts |     100 |     87.5 |     100 |     100 | 33,49,74,79       
+  ...Repository.ts |   93.75 |       80 |   85.71 |   93.75 | 40-41             
+ src/routes        |     100 |      100 |     100 |     100 |                   
+  authRoutes.ts    |     100 |      100 |     100 |     100 |                   
+  bookingRoutes.ts |     100 |      100 |     100 |     100 |                   
+  eventRoutes.ts   |     100 |      100 |     100 |     100 |                   
+ src/services      |   97.04 |    93.87 |     100 |   97.04 |                   
+  authService.ts   |   94.73 |    82.35 |     100 |   94.73 | 37-39             
+  ...ingService.ts |     100 |      100 |     100 |     100 |                   
+  eventService.ts  |   95.31 |    92.85 |     100 |   95.31 | 73-75             
+  tokenService.ts  |     100 |      100 |     100 |     100 |                   
+-------------------|---------|----------|---------|---------|-------------------
