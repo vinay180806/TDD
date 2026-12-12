@@ -55,3 +55,57 @@ export async function adminToken(app: Express, db: Db) {
 
 /** Shorthand for an Authorization header value. */
 export const bearer = (token: string) => `Bearer ${token}`;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** ISO timestamp `days` from now (negative for the past). */
+export const daysFromNow = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString();
+
+let eventCounter = 0;
+
+/** A valid event creation payload with unique code. */
+export function eventPayload(overrides: Record<string, unknown> = {}) {
+  eventCounter += 1;
+  return {
+    code: `EVT-${eventCounter}`,
+    name: `Event ${eventCounter}`,
+    description: 'A great night out',
+    venue: 'Main Arena',
+    category: 'concert',
+    startsAt: daysFromNow(30),
+    price: 50,
+    seatsAvailable: 100,
+    ...overrides,
+  };
+}
+
+/** Creates an event through the admin API and returns the response body. */
+export async function createEvent(app: Express, token: string, overrides: Record<string, unknown> = {}) {
+  const res = await request(app)
+    .post('/api/events')
+    .set('Authorization', bearer(token))
+    .send(eventPayload(overrides));
+  if (res.status !== 201) throw new Error(`createEvent failed: ${JSON.stringify(res.body)}`);
+  return res.body as { id: number; code: string; seatsAvailable: number; price: number; startsAt: string };
+}
+
+/** Inserts an event that has already started, bypassing API validation. */
+export function insertPastEvent(db: Db, overrides: Partial<{ code: string; seats: number; price: number }> = {}) {
+  eventCounter += 1;
+  const now = new Date().toISOString();
+  const result = db
+    .prepare(
+      `INSERT INTO events (code, name, venue, category, starts_at, price, seats_available, created_at, updated_at)
+       VALUES (?, ?, 'Old Hall', 'theatre', ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      overrides.code ?? `PAST-${eventCounter}`,
+      `Past event ${eventCounter}`,
+      daysFromNow(-1),
+      overrides.price ?? 20,
+      overrides.seats ?? 10,
+      now,
+      now,
+    );
+  return Number(result.lastInsertRowid);
+}
