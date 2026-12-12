@@ -44,37 +44,38 @@ const searchSchema = z.object({
   maxPrice: optionalPrice,
 });
 
-export const idParam = z.object({ id: z.coerce.number().int().positive() });
+/** Route ids are MongoDB ObjectIds (24 hex characters). */
+export const idParam = z.object({ id: z.string().regex(/^[a-f0-9]{24}$/i, 'must be a valid id') });
 
 /** Catalogue routes. Reads need authentication; writes need the admin role. */
 export function eventRoutes(events: EventService, authenticate: RequestHandler): Router {
   const router = Router();
   router.use(authenticate);
 
-  router.get('/', (_req, res) => {
-    res.json(events.listUpcoming());
+  router.get('/', async (_req, res) => {
+    res.json(await events.listUpcoming());
   });
 
   // Declared before '/:id' so "search" is not captured as an id.
-  router.get('/search', (req, res) => {
-    res.json(events.search(parse(searchSchema, req.query)));
+  router.get('/search', async (req, res) => {
+    res.json(await events.search(parse(searchSchema, req.query)));
   });
 
-  router.get('/:id', (req, res) => {
-    res.json(events.get(parse(idParam, req.params).id));
+  router.get('/:id', async (req, res) => {
+    res.json(await events.get(parse(idParam, req.params).id));
   });
 
-  router.post('/', requireAdmin, (req, res) => {
-    res.status(201).json(events.create(parse(createEventSchema, req.body)));
+  router.post('/', requireAdmin, async (req, res) => {
+    res.status(201).json(await events.create(parse(createEventSchema, req.body)));
   });
 
-  router.put('/:id', requireAdmin, (req, res) => {
+  router.put('/:id', requireAdmin, async (req, res) => {
     const { id } = parse(idParam, req.params);
-    res.json(events.update(id, parse(updateEventSchema, req.body)));
+    res.json(await events.update(id, parse(updateEventSchema, req.body)));
   });
 
-  router.delete('/:id', requireAdmin, (req, res) => {
-    events.delete(parse(idParam, req.params).id);
+  router.delete('/:id', requireAdmin, async (req, res) => {
+    await events.delete(parse(idParam, req.params).id);
     res.status(204).end();
   });
 

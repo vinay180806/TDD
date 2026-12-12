@@ -8,6 +8,7 @@ import {
   eventPayload,
   insertPastEvent,
   registerUser,
+  MISSING_ID,
 } from './helpers';
 
 async function setup() {
@@ -27,7 +28,7 @@ describe('Events API', () => {
 
       expect(res.status).toBe(201);
       expect(res.body).toEqual({
-        id: expect.any(Number),
+        id: expect.any(String),
         code: 'ROCK-2027',
         name: 'Rock Night',
         description: 'A great night out',
@@ -87,12 +88,12 @@ describe('Events API', () => {
       const { app, db, admin, user } = await setup();
       const later = await createEvent(app, admin, { startsAt: daysFromNow(20) });
       const sooner = await createEvent(app, admin, { startsAt: daysFromNow(2) });
-      insertPastEvent(db);
+      await insertPastEvent(db);
 
       const res = await request(app).get('/api/events').set('Authorization', bearer(user));
 
       expect(res.status).toBe(200);
-      expect(res.body.map((e: { id: number }) => e.id)).toEqual([sooner.id, later.id]);
+      expect(res.body.map((e: { id: string }) => e.id)).toEqual([sooner.id, later.id]);
     });
 
     it('requires authentication', async () => {
@@ -112,7 +113,7 @@ describe('Events API', () => {
 
     it('returns 404 for an unknown event', async () => {
       const { app, user } = await setup();
-      const res = await request(app).get('/api/events/9999').set('Authorization', bearer(user));
+      const res = await request(app).get(`/api/events/${MISSING_ID}`).set('Authorization', bearer(user));
       expect(res.status).toBe(404);
     });
   });
@@ -164,7 +165,7 @@ describe('Events API', () => {
     it('returns 404 for an unknown event', async () => {
       const { app, admin } = await setup();
       const res = await request(app)
-        .put('/api/events/9999')
+        .put(`/api/events/${MISSING_ID}`)
         .set('Authorization', bearer(admin))
         .send({ name: 'x' });
       expect(res.status).toBe(404);
@@ -193,7 +194,7 @@ describe('Events API', () => {
 
     it('returns 404 when the event does not exist', async () => {
       const { app, admin } = await setup();
-      const res = await request(app).delete('/api/events/9999').set('Authorization', bearer(admin));
+      const res = await request(app).delete(`/api/events/${MISSING_ID}`).set('Authorization', bearer(admin));
       expect(res.status).toBe(404);
     });
 

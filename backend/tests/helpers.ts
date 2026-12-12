@@ -1,10 +1,15 @@
 import request from 'supertest';
 import type { Express } from 'express';
-import { createDatabase, type Db } from '../src/db/database';
+import type { Db } from '../src/db/mongo';
+import { createModels } from '../src/db/models';
 import { createApp } from '../src/app';
 import { createServices } from '../src/container';
+import { testDb } from './setup';
 
-const TEST_DEPS = { jwtSecret: 'test-secret', jwtExpiresIn: '1h' };
+const TEST_DEPS = { jwtSecret: 'test-secret', jwtExpiresIn: '1h', passwordHashRounds: 4 };
+
+/** A syntactically valid ObjectId that never exists in the database. */
+export const MISSING_ID = '000000000000000000000000';
 
 /** A clock tests can move forward to simulate the passage of time. */
 export function controllableClock() {
@@ -17,21 +22,23 @@ export function controllableClock() {
   };
 }
 
-/** Builds a fully wired application backed by a fresh in-memory SQLite database. */
+/** Builds a fully wired application backed by this test file's (emptied) MongoDB database. */
 export function buildTestApp(options: { clock?: () => Date } = {}) {
-  const db = createDatabase(':memory:');
+  const db = testDb();
   const app = createApp({ db, ...TEST_DEPS, clock: options.clock });
   return { app, db };
 }
 
 /** Creates (or promotes) an admin account directly through the service layer. */
-export function seedAdmin(
+export async function seedAdmin(
   db: Db,
   { email = 'admin@example.com', password = 'Admin@12345', name = 'Admin' } = {},
 ) {
-  createServices({ db, ...TEST_DEPS }).authService.ensureAdmin({ email, password, name });
+  await createServices({ db, ...TEST_DEPS }).authService.ensureAdmin({ email, password, name });
   return { email, password };
 }
+
+type AuthBody = { token: string; user: { id: string; email: string; role: string } };
 
 let userCounter = 0;
 
@@ -49,18 +56,18 @@ export async function registerUser(
   };
   const res = await request(app).post('/api/auth/register').send(body);
   if (res.status !== 201) throw new Error(`register failed: ${JSON.stringify(res.body)}`);
-  return res.body as { token: string; user: { id: number; email: string; role: string } };
+  return res.body as AuthBody;
 }
 
 export async function loginAs(app: Express, email: string, password: string) {
   const res = await request(app).post('/api/auth/login').send({ email, password });
   if (res.status !== 200) throw new Error(`login failed: ${JSON.stringify(res.body)}`);
-  return res.body as { token: string; user: { id: number; email: string; role: string } };
+  return res.body as AuthBody;
 }
 
 /** Seeds an admin and returns its bearer token. */
 export async function adminToken(app: Express, db: Db) {
-  const { email, password } = seedAdmin(db);
+  const { email, password } = await seedAdmin(db);
   return (await loginAs(app, email, password)).token;
 }
 
@@ -74,7 +81,7 @@ export const daysFromNow = (days: number) => new Date(Date.now() + days * DAY_MS
 
 let eventCounter = 0;
 
-/** A valid event creation payload with unique code. */
+/** A valid event creation payload with a unique code. */
 export function eventPayload(overrides: Record<string, unknown> = {}) {
   eventCounter += 1;
   return {
@@ -90,6 +97,8 @@ export function eventPayload(overrides: Record<string, unknown> = {}) {
   };
 }
 
+type EventBody = { id: string; code: string; seatsAvailable: number; price: number; startsAt: string };
+
 /** Creates an event through the admin API and returns the response body. */
 export async function createEvent(app: Express, token: string, overrides: Record<string, unknown> = {}) {
   const res = await request(app)
@@ -97,26 +106,23 @@ export async function createEvent(app: Express, token: string, overrides: Record
     .set('Authorization', bearer(token))
     .send(eventPayload(overrides));
   if (res.status !== 201) throw new Error(`createEvent failed: ${JSON.stringify(res.body)}`);
-  return res.body as { id: number; code: string; seatsAvailable: number; price: number; startsAt: string };
+  return res.body as EventBody;
 }
 
-/** Inserts an event that has already started, bypassing API validation. */
-export function insertPastEvent(db: Db, overrides: Partial<{ code: string; seats: number; price: number }> = {}) {
+/** Inserts an event that has already started, bypassing API validation. Returns its id. */
+export async function insertPastEvent(
+  db: Db,
+  overrides: Partial<{ code: string; seats: number; price: number }> = {},
+) {
   eventCounter += 1;
-  const now = new Date().toISOString();
-  const result = db
-    .prepare(
-      `INSERT INTO events (code, name, venue, category, starts_at, price, seats_available, created_at, updated_at)
-       VALUES (?, ?, 'Old Hall', 'theatre', ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      overrides.code ?? `PAST-${eventCounter}`,
-      `Past event ${eventCounter}`,
-      daysFromNow(-1),
-      overrides.price ?? 20,
-      overrides.seats ?? 10,
-      now,
-      now,
-    );
-  return Number(result.lastInsertRowid);
+  const doc = await createModels(db).Event.create({
+    code: overrides.code ?? `PAST-${eventCounter}`,
+    name: `Past event ${eventCounter}`,
+    venue: 'Old Hall',
+    category: 'theatre',
+    startsAt: new Date(Date.now() - DAY_MS),
+    price: overrides.price ?? 20,
+    seatsAvailable: overrides.seats ?? 10,
+  });
+  return doc._id.toString();
 }

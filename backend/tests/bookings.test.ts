@@ -9,6 +9,7 @@ import {
   daysFromNow,
   insertPastEvent,
   registerUser,
+  MISSING_ID,
 } from './helpers';
 
 async function setup(options: { clock?: () => Date } = {}) {
@@ -19,13 +20,13 @@ async function setup(options: { clock?: () => Date } = {}) {
   return { app, db, admin, alice: alice.token, aliceId: alice.user.id, bob: bob.token };
 }
 
-const book = (app: Express, token: string, eventId: number, body: unknown) =>
+const book = (app: Express, token: string, eventId: string, body: unknown) =>
   request(app).post(`/api/events/${eventId}/book`).set('Authorization', bearer(token)).send(body as object);
 
-const seatsOf = async (app: Express, token: string, eventId: number) =>
+const seatsOf = async (app: Express, token: string, eventId: string) =>
   (await request(app).get(`/api/events/${eventId}`).set('Authorization', bearer(token))).body.seatsAvailable;
 
-const cancel = (app: Express, token: string, bookingId: number) =>
+const cancel = (app: Express, token: string, bookingId: string) =>
   request(app).post(`/api/bookings/${bookingId}/cancel`).set('Authorization', bearer(token));
 
 describe('Bookings API', () => {
@@ -38,7 +39,7 @@ describe('Bookings API', () => {
 
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({
-        id: expect.any(Number),
+        id: expect.any(String),
         userId: aliceId,
         eventId: event.id,
         tickets: 3,
@@ -93,7 +94,7 @@ describe('Bookings API', () => {
 
     it('rejects booking an event that has already started', async () => {
       const { app, db, alice } = await setup();
-      const pastId = insertPastEvent(db, { seats: 10 });
+      const pastId = await insertPastEvent(db, { seats: 10 });
       const res = await book(app, alice, pastId, { tickets: 1 });
       expect(res.status).toBe(409);
       expect(res.body.error).toBe('This event has already started');
@@ -102,7 +103,7 @@ describe('Bookings API', () => {
 
     it('returns 404 for an unknown event', async () => {
       const { app, alice } = await setup();
-      expect((await book(app, alice, 9999, { tickets: 1 })).status).toBe(404);
+      expect((await book(app, alice, MISSING_ID, { tickets: 1 })).status).toBe(404);
     });
 
     it('requires authentication', async () => {
@@ -148,7 +149,7 @@ describe('Bookings API', () => {
     it('returns 404 for an unknown event', async () => {
       const { app, admin } = await setup();
       const res = await request(app)
-        .post('/api/events/9999/add-seats')
+        .post(`/api/events/${MISSING_ID}/add-seats`)
         .set('Authorization', bearer(admin))
         .send({ seats: 5 });
       expect(res.status).toBe(404);
@@ -167,7 +168,7 @@ describe('Bookings API', () => {
       const res = await request(app).get('/api/bookings/me').set('Authorization', bearer(alice));
 
       expect(res.status).toBe(200);
-      expect(res.body.map((b: { id: number }) => b.id)).toEqual([a2.id, a1.id]);
+      expect(res.body.map((b: { id: string }) => b.id)).toEqual([a2.id, a1.id]);
       expect(res.body[0].event.name).toBe('Second');
     });
 
@@ -240,7 +241,7 @@ describe('Bookings API', () => {
 
     it('returns 404 for an unknown booking', async () => {
       const { app, alice } = await setup();
-      expect((await cancel(app, alice, 9999)).status).toBe(404);
+      expect((await cancel(app, alice, MISSING_ID)).status).toBe(404);
     });
   });
 });

@@ -12,7 +12,7 @@ describe('Auth API', () => {
       expect(res.status).toBe(201);
       expect(res.body.token).toEqual(expect.any(String));
       expect(res.body.user).toEqual({
-        id: expect.any(Number),
+        id: expect.any(String),
         name: 'Ada Lovelace',
         email: 'ada@example.com',
         role: 'user',
@@ -91,15 +91,15 @@ describe('Auth API', () => {
 
     it('lets a seeded admin log in with the admin role', async () => {
       const { app, db } = buildTestApp();
-      seedAdmin(db, { email: 'root@example.com', password: 'Admin@12345' });
+      await seedAdmin(db, { email: 'root@example.com', password: 'Admin@12345' });
       const { user } = await loginAs(app, 'root@example.com', 'Admin@12345');
       expect(user.role).toBe('admin');
     });
 
     it('seeding the admin twice is idempotent', async () => {
       const { app, db } = buildTestApp();
-      seedAdmin(db);
-      seedAdmin(db);
+      await seedAdmin(db);
+      await seedAdmin(db);
       const { user } = await loginAs(app, 'admin@example.com', 'Admin@12345');
       expect(user.role).toBe('admin');
     });

@@ -19,14 +19,14 @@ async function seedCatalogue() {
   const hamlet = await createEvent(app, admin, {
     name: 'Hamlet', venue: 'Royal Theatre', category: 'theatre', price: 60, startsAt: daysFromNow(25),
   });
-  insertPastEvent(db, { code: 'OLD-JAZZ' });
+  await insertPastEvent(db, { code: 'OLD-JAZZ' });
   return { app, token, ids: { jazz: jazz.id, devconf: devconf.id, derby: derby.id, hamlet: hamlet.id } };
 }
 
 const search = (app: Express, token: string, query: Record<string, string | number>) =>
   request(app).get('/api/events/search').query(query).set('Authorization', bearer(token));
 
-const idsOf = (body: { id: number }[]) => body.map((e) => e.id);
+const idsOf = (body: { id: string }[]) => body.map((e) => e.id);
 
 describe('GET /api/events/search', () => {
   it('matches the name partially and case-insensitively', async () => {

@@ -19,7 +19,7 @@ export class TokenService {
   verify(token: string): AuthPrincipal {
     try {
       const payload = jwt.verify(token, this.secret) as jwt.JwtPayload & { role: Role };
-      return { id: Number(payload.sub), role: payload.role };
+      return { id: String(payload.sub), role: payload.role };
     } catch {
       throw new UnauthorizedError('Invalid or expired token');
     }

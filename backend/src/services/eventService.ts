@@ -1,6 +1,9 @@
 import type { EventRepository } from '../repositories/eventRepository';
 import type { Clock, Event, EventChanges, EventSearchCriteria, NewEvent } from '../domain/types';
+import { isDuplicateKeyError } from '../db/models';
 import { ConflictError, NotFoundError, ValidationError } from '../errors';
+
+const duplicateCode = (code: string) => new ConflictError(`An event with code '${code}' already exists`);
 
 /** Business rules for managing the event catalogue. */
 export class EventService {
@@ -9,12 +12,12 @@ export class EventService {
     private readonly clock: Clock,
   ) {}
 
-  listUpcoming(): Event[] {
+  listUpcoming(): Promise<Event[]> {
     return this.search({});
   }
 
   /** Searches the catalogue; without an explicit `from`, only upcoming events are returned. */
-  search(criteria: EventSearchCriteria): Event[] {
+  search(criteria: EventSearchCriteria): Promise<Event[]> {
     if (criteria.minPrice !== undefined && criteria.maxPrice !== undefined && criteria.minPrice > criteria.maxPrice) {
       throw new ValidationError('minPrice: must not be greater than maxPrice');
     }
@@ -24,34 +27,44 @@ export class EventService {
     return this.events.search({ ...criteria, from: criteria.from ?? this.clock().toISOString() });
   }
 
-  get(id: number): Event {
-    const event = this.events.findById(id);
+  async get(id: string): Promise<Event> {
+    const event = await this.events.findById(id);
     if (!event) throw new NotFoundError(`Event ${id} not found`);
     return event;
   }
 
-  create(input: NewEvent): Event {
+  async create(input: NewEvent): Promise<Event> {
     this.assertInFuture(input.startsAt);
-    this.assertCodeAvailable(input.code);
-    return this.events.create(input);
+    await this.assertCodeAvailable(input.code);
+    return this.withUniqueCode(input.code, () => this.events.create(input));
   }
 
-  update(id: number, changes: EventChanges): Event {
-    this.get(id);
+  async update(id: string, changes: EventChanges): Promise<Event> {
+    await this.get(id);
     if (changes.startsAt !== undefined) this.assertInFuture(changes.startsAt);
-    if (changes.code !== undefined) this.assertCodeAvailable(changes.code, id);
-    return this.events.update(id, changes)!;
+    if (changes.code !== undefined) await this.assertCodeAvailable(changes.code, id);
+    const updated = await this.withUniqueCode(changes.code ?? '', () => this.events.update(id, changes));
+    if (!updated) throw new NotFoundError(`Event ${id} not found`);
+    return updated;
   }
 
-  delete(id: number): void {
-    if (!this.events.delete(id)) throw new NotFoundError(`Event ${id} not found`);
+  async delete(id: string): Promise<void> {
+    if (!(await this.events.delete(id))) throw new NotFoundError(`Event ${id} not found`);
   }
 
   /** Rule: no two events may share a code (codes are normalised to upper case). */
-  private assertCodeAvailable(code: string, ownId?: number): void {
-    const holder = this.events.findByCode(code);
-    if (holder && holder.id !== ownId) {
-      throw new ConflictError(`An event with code '${code}' already exists`);
+  private async assertCodeAvailable(code: string, ownId?: string): Promise<void> {
+    const holder = await this.events.findByCode(code);
+    if (holder && holder.id !== ownId) throw duplicateCode(code);
+  }
+
+  /** The unique index is the final guard against a race between check and write. */
+  private async withUniqueCode<T>(code: string, write: () => Promise<T>): Promise<T> {
+    try {
+      return await write();
+    } catch (err) {
+      if (isDuplicateKeyError(err)) throw duplicateCode(code);
+      throw err;
     }
   }
 

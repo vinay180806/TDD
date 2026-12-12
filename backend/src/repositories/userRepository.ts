@@ -1,49 +1,42 @@
-import type { Db } from '../db/database';
+import { isValidObjectId, type Model } from 'mongoose';
+import type { Db } from '../db/mongo';
+import { createModels, type UserDoc } from '../db/models';
 import type { Role, User } from '../domain/types';
 
-interface UserRow {
-  id: number;
-  name: string;
-  email: string;
-  password_hash: string;
-  role: Role;
-  created_at: string;
-}
-
-const toUser = (row: UserRow): User => ({
-  id: row.id,
-  name: row.name,
-  email: row.email,
-  role: row.role,
-  passwordHash: row.password_hash,
-  createdAt: row.created_at,
+const toUser = (doc: UserDoc): User => ({
+  id: doc._id.toString(),
+  name: doc.name,
+  email: doc.email,
+  role: doc.role,
+  passwordHash: doc.passwordHash,
+  createdAt: doc.createdAt.toISOString(),
 });
 
 /** Persistence for user accounts. Contains no business rules. */
 export class UserRepository {
-  constructor(private readonly db: Db) {}
+  private readonly users: Model<UserDoc>;
 
-  findByEmail(email: string): User | undefined {
-    const row = this.db.prepare('SELECT * FROM users WHERE email = ?').get(email) as UserRow | undefined;
-    return row && toUser(row);
+  constructor(db: Db) {
+    this.users = createModels(db).User;
   }
 
-  findById(id: number): User | undefined {
-    const row = this.db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined;
-    return row && toUser(row);
+  async findByEmail(email: string): Promise<User | undefined> {
+    const doc = await this.users.findOne({ email: email.toLowerCase() }).lean<UserDoc>();
+    return doc ? toUser(doc) : undefined;
   }
 
-  create(input: { name: string; email: string; passwordHash: string; role: Role }): User {
-    const result = this.db
-      .prepare(
-        `INSERT INTO users (name, email, password_hash, role, created_at)
-         VALUES (@name, @email, @passwordHash, @role, @createdAt)`,
-      )
-      .run({ ...input, createdAt: new Date().toISOString() });
-    return this.findById(Number(result.lastInsertRowid))!;
+  async findById(id: string): Promise<User | undefined> {
+    if (!isValidObjectId(id)) return undefined;
+    const doc = await this.users.findById(id).lean<UserDoc>();
+    return doc ? toUser(doc) : undefined;
   }
 
-  setRole(id: number, role: Role): void {
-    this.db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id);
+  async create(input: { name: string; email: string; passwordHash: string; role: Role }): Promise<User> {
+    const doc = await this.users.create(input);
+    return toUser(doc.toObject());
+  }
+
+  async setRole(id: string, role: Role): Promise<void> {
+    await this.users.updateOne({ _id: id }, { role });
   }
 }

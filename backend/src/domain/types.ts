@@ -3,7 +3,7 @@
 export type Role = 'user' | 'admin';
 
 export interface User {
-  id: number;
+  id: string;
   name: string;
   email: string;
   role: Role;
@@ -16,7 +16,7 @@ export type PublicUser = Pick<User, 'id' | 'name' | 'email' | 'role'>;
 
 /** Claims carried inside the JWT and attached to authenticated requests. */
 export interface AuthPrincipal {
-  id: number;
+  id: string;
   role: Role;
 }
 
@@ -24,7 +24,7 @@ export const EVENT_CATEGORIES = ['concert', 'conference', 'sports', 'theatre', '
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
 export interface Event {
-  id: number;
+  id: string;
   code: string;
   name: string;
   description: string;
