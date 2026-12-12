@@ -48,6 +48,13 @@ export class EventService {
     return updated;
   }
 
+  /** Increases the seats available for an event (admin restock). */
+  async addSeats(id: string, seats: number): Promise<Event> {
+    const updated = await this.events.releaseSeats(id, seats);
+    if (!updated) throw new NotFoundError(`Event ${id} not found`);
+    return updated;
+  }
+
   async delete(id: string): Promise<void> {
     if (!(await this.events.delete(id))) throw new NotFoundError(`Event ${id} not found`);
   }

@@ -39,6 +39,25 @@ export interface Event {
 export type NewEvent = Omit<Event, 'id'>;
 export type EventChanges = Partial<NewEvent>;
 
+export type BookingStatus = 'confirmed' | 'cancelled';
+
+/** The event details shown alongside a booking. */
+export type EventSummary = Pick<Event, 'id' | 'code' | 'name' | 'venue' | 'category' | 'startsAt'>;
+
+export interface Booking {
+  id: string;
+  userId: string;
+  eventId: string;
+  tickets: number;
+  /** Ticket price captured at booking time, so later price changes don't affect it. */
+  unitPrice: number;
+  totalPrice: number;
+  status: BookingStatus;
+  bookedAt: string;
+  cancelledAt: string | null;
+  event: EventSummary;
+}
+
 /** Optional filters for catalogue search; every supplied filter must match. */
 export interface EventSearchCriteria {
   name?: string;

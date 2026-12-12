@@ -1,9 +1,10 @@
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import type { EventService } from '../services/eventService';
+import type { BookingService } from '../services/bookingService';
 import { EVENT_CATEGORIES } from '../domain/types';
 import { parse } from '../http/validate';
-import { requireAdmin } from '../http/auth';
+import { principalOf, requireAdmin } from '../http/auth';
 
 const nonBlank = (max: number) => z.string().trim().min(1, 'is required').max(max);
 
@@ -47,8 +48,20 @@ const searchSchema = z.object({
 /** Route ids are MongoDB ObjectIds (24 hex characters). */
 export const idParam = z.object({ id: z.string().regex(/^[a-f0-9]{24}$/i, 'must be a valid id') });
 
-/** Catalogue routes. Reads need authentication; writes need the admin role. */
-export function eventRoutes(events: EventService, authenticate: RequestHandler): Router {
+const bookSchema = z.object({
+  tickets: z.number({ message: 'must be a number' }).int('must be a whole number').min(1, 'must be at least 1'),
+});
+
+const addSeatsSchema = z.object({
+  seats: z.number({ message: 'must be a number' }).int('must be a whole number').min(1, 'must be at least 1'),
+});
+
+/** Catalogue + booking routes. All need authentication; catalogue writes need the admin role. */
+export function eventRoutes(
+  events: EventService,
+  bookings: BookingService,
+  authenticate: RequestHandler,
+): Router {
   const router = Router();
   router.use(authenticate);
 
@@ -72,6 +85,17 @@ export function eventRoutes(events: EventService, authenticate: RequestHandler):
   router.put('/:id', requireAdmin, async (req, res) => {
     const { id } = parse(idParam, req.params);
     res.json(await events.update(id, parse(updateEventSchema, req.body)));
+  });
+
+  router.post('/:id/book', async (req, res) => {
+    const { id } = parse(idParam, req.params);
+    const { tickets } = parse(bookSchema, req.body);
+    res.status(201).json(await bookings.book(principalOf(req).id, id, tickets));
+  });
+
+  router.post('/:id/add-seats', requireAdmin, async (req, res) => {
+    const { id } = parse(idParam, req.params);
+    res.json(await events.addSeats(id, parse(addSeatsSchema, req.body).seats));
   });
 
   router.delete('/:id', requireAdmin, async (req, res) => {

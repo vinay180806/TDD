@@ -1,6 +1,6 @@
 import { isValidObjectId, type FilterQuery, type Model } from 'mongoose';
 import type { Db } from '../db/mongo';
-import { createModels, type EventDoc } from '../db/models';
+import { createModels, type BookingDoc, type EventDoc } from '../db/models';
 import type { Event, EventChanges, EventSearchCriteria, NewEvent } from '../domain/types';
 
 /** Builds a case-insensitive "contains" regex, escaping metacharacters so input matches literally. */
@@ -21,9 +21,12 @@ export const toEvent = (doc: EventDoc): Event => ({
 /** Persistence for events. Contains no business rules. */
 export class EventRepository {
   private readonly events: Model<EventDoc>;
+  private readonly bookings: Model<BookingDoc>;
 
   constructor(db: Db) {
-    this.events = createModels(db).Event;
+    const models = createModels(db);
+    this.events = models.Event;
+    this.bookings = models.Booking;
   }
 
   async findById(id: string): Promise<Event | undefined> {
@@ -71,9 +74,35 @@ export class EventRepository {
     return doc ? toEvent(doc) : undefined;
   }
 
+  /** Deletes the event together with its bookings. */
   async delete(id: string): Promise<boolean> {
     if (!isValidObjectId(id)) return false;
     const result = await this.events.deleteOne({ _id: id });
+    if (result.deletedCount > 0) await this.bookings.deleteMany({ event: id });
     return result.deletedCount > 0;
+  }
+
+  /**
+   * Atomically takes `count` seats, but only if enough remain and the event has
+   * not started. A single conditional update means concurrent bookings can never
+   * oversell. Returns the updated event, or undefined if the condition failed.
+   */
+  async reserveSeats(id: string, count: number, now: Date): Promise<Event | undefined> {
+    const doc = await this.events
+      .findOneAndUpdate(
+        { _id: id, seatsAvailable: { $gte: count }, startsAt: { $gt: now } },
+        { $inc: { seatsAvailable: -count } },
+        { new: true },
+      )
+      .lean<EventDoc>();
+    return doc ? toEvent(doc) : undefined;
+  }
+
+  /** Atomically returns `count` seats to the pool. */
+  async releaseSeats(id: string, count: number): Promise<Event | undefined> {
+    const doc = await this.events
+      .findByIdAndUpdate(id, { $inc: { seatsAvailable: count } }, { new: true })
+      .lean<EventDoc>();
+    return doc ? toEvent(doc) : undefined;
   }
 }

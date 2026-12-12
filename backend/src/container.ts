@@ -1,10 +1,12 @@
 import type { Db } from './db/mongo';
+import { systemClock, type Clock } from './domain/types';
 import { UserRepository } from './repositories/userRepository';
+import { EventRepository } from './repositories/eventRepository';
+import { BookingRepository } from './repositories/bookingRepository';
 import { TokenService } from './services/tokenService';
 import { AuthService } from './services/authService';
-import { EventRepository } from './repositories/eventRepository';
 import { EventService } from './services/eventService';
-import { systemClock, type Clock } from './domain/types';
+import { BookingService } from './services/bookingService';
 
 export interface ServiceDependencies {
   db: Db;
@@ -18,7 +20,7 @@ export interface ServiceDependencies {
 
 /**
  * Builds the object graph (repositories -> services). Keeping construction in
- * one place means classes depend on abstractions passed in, never on globals.
+ * one place means classes receive their collaborators, never reach for globals.
  */
 export function createServices({
   db,
@@ -28,10 +30,16 @@ export function createServices({
   passwordHashRounds,
 }: ServiceDependencies) {
   const users = new UserRepository(db);
+  const events = new EventRepository(db);
+  const bookings = new BookingRepository(db);
+
   const tokenService = new TokenService(jwtSecret, jwtExpiresIn);
-  const authService = new AuthService(users, tokenService, passwordHashRounds);
-  const eventService = new EventService(new EventRepository(db), clock);
-  return { tokenService, authService, eventService };
+  return {
+    tokenService,
+    authService: new AuthService(users, tokenService, passwordHashRounds),
+    eventService: new EventService(events, clock),
+    bookingService: new BookingService(bookings, events, clock),
+  };
 }
 
 export type Services = ReturnType<typeof createServices>;

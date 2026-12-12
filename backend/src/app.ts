@@ -5,6 +5,7 @@ import { errorHandler, notFoundHandler } from './http/errorHandler';
 import { authenticate } from './http/auth';
 import { authRoutes } from './routes/authRoutes';
 import { eventRoutes } from './routes/eventRoutes';
+import { bookingRoutes } from './routes/bookingRoutes';
 
 export interface AppDependencies extends ServiceDependencies {
   corsOrigin?: string;
@@ -26,7 +27,9 @@ export function createApp(deps: AppDependencies) {
     res.json({ status: 'ok' });
   });
   app.use('/api/auth', authRoutes(services.authService, requireAuth));
-  app.use('/api/events', eventRoutes(services.eventService, requireAuth));
+  app.use('/api/events', eventRoutes(services.eventService, services.bookingService, requireAuth));
+
+  app.use('/api/bookings', bookingRoutes(services.bookingService, requireAuth));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
