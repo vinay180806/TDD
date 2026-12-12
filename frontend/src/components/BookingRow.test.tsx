@@ -38,7 +38,7 @@ describe('BookingRow', () => {
   it('hides Cancel for a cancelled booking', () => {
     render(<BookingRow booking={booking({ status: 'cancelled', cancelledAt: inDays(-1) })} onCancel={() => {}} />);
     expect(screen.queryByRole('button', { name: /cancel/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/cancelled/i)).toBeInTheDocument();
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
   });
 
   it('hides Cancel once the event has started', () => {
