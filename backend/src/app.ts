@@ -4,6 +4,7 @@ import { createServices, type ServiceDependencies } from './container';
 import { errorHandler, notFoundHandler } from './http/errorHandler';
 import { authenticate } from './http/auth';
 import { authRoutes } from './routes/authRoutes';
+import { eventRoutes } from './routes/eventRoutes';
 
 export interface AppDependencies extends ServiceDependencies {
   corsOrigin?: string;
@@ -25,6 +26,7 @@ export function createApp(deps: AppDependencies) {
     res.json({ status: 'ok' });
   });
   app.use('/api/auth', authRoutes(services.authService, requireAuth));
+  app.use('/api/events', eventRoutes(services.eventService, requireAuth));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
