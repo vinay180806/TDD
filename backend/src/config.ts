@@ -4,7 +4,7 @@
  */
 export interface AppConfig {
   port: number;
-  databasePath: string;
+  mongoUri: string;
   jwtSecret: string;
   jwtExpiresIn: string;
   corsOrigin: string;
@@ -14,7 +14,7 @@ export interface AppConfig {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: Number(env.PORT ?? 4000),
-    databasePath: env.DATABASE_PATH ?? './data/tickets.db',
+    mongoUri: env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/ticket_booking',
     jwtSecret: env.JWT_SECRET ?? 'dev-only-secret-change-me',
     jwtExpiresIn: env.JWT_EXPIRES_IN ?? '1d',
     corsOrigin: env.CORS_ORIGIN ?? 'http://localhost:5173',

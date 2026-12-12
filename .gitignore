@@ -5,3 +5,4 @@ coverage/
 *.db-journal
 .env
 .DS_Store
+data/
