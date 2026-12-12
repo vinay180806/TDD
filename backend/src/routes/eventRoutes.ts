@@ -31,6 +31,19 @@ const updateEventSchema = z
   .partial()
   .refine((o) => Object.values(o).some((v) => v !== undefined), 'At least one field must be provided');
 
+const optionalText = z.string().trim().max(150).optional().transform((s) => s || undefined);
+const optionalPrice = z.coerce.number({ message: 'must be a number' }).nonnegative().optional();
+
+const searchSchema = z.object({
+  name: optionalText,
+  venue: optionalText,
+  category: eventFields.category.optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  minPrice: optionalPrice,
+  maxPrice: optionalPrice,
+});
+
 export const idParam = z.object({ id: z.coerce.number().int().positive() });
 
 /** Catalogue routes. Reads need authentication; writes need the admin role. */
@@ -40,6 +53,11 @@ export function eventRoutes(events: EventService, authenticate: RequestHandler):
 
   router.get('/', (_req, res) => {
     res.json(events.listUpcoming());
+  });
+
+  // Declared before '/:id' so "search" is not captured as an id.
+  router.get('/search', (req, res) => {
+    res.json(events.search(parse(searchSchema, req.query)));
   });
 
   router.get('/:id', (req, res) => {

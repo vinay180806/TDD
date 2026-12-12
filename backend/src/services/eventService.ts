@@ -1,5 +1,5 @@
 import type { EventRepository } from '../repositories/eventRepository';
-import type { Clock, Event, EventChanges, NewEvent } from '../domain/types';
+import type { Clock, Event, EventChanges, EventSearchCriteria, NewEvent } from '../domain/types';
 import { ConflictError, NotFoundError, ValidationError } from '../errors';
 
 /** Business rules for managing the event catalogue. */
@@ -10,7 +10,18 @@ export class EventService {
   ) {}
 
   listUpcoming(): Event[] {
-    return this.events.listUpcoming(this.clock().toISOString());
+    return this.search({});
+  }
+
+  /** Searches the catalogue; without an explicit `from`, only upcoming events are returned. */
+  search(criteria: EventSearchCriteria): Event[] {
+    if (criteria.minPrice !== undefined && criteria.maxPrice !== undefined && criteria.minPrice > criteria.maxPrice) {
+      throw new ValidationError('minPrice: must not be greater than maxPrice');
+    }
+    if (criteria.from && criteria.to && criteria.from > criteria.to) {
+      throw new ValidationError('from: must not be after to');
+    }
+    return this.events.search({ ...criteria, from: criteria.from ?? this.clock().toISOString() });
   }
 
   get(id: number): Event {

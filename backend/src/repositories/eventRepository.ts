@@ -1,5 +1,8 @@
 import type { Db } from '../db/database';
-import type { Event, EventCategory, EventChanges, NewEvent } from '../domain/types';
+import type { Event, EventCategory, EventChanges, EventSearchCriteria, NewEvent } from '../domain/types';
+
+/** Wraps a term for a LIKE "contains" match, escaping wildcards so input matches literally. */
+const likeContains = (term: string) => `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 interface EventRow {
   id: number;
@@ -51,12 +54,29 @@ export class EventRepository {
     return row && toEvent(row);
   }
 
-  /** Events starting strictly after `now`, soonest first. */
-  listUpcoming(now: string): Event[] {
-    const rows = this.db
-      .prepare('SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at ASC, id ASC')
-      .all(now) as EventRow[];
-    return rows.map(toEvent);
+  /**
+   * Finds events matching every supplied criterion, soonest first.
+   * Builds a parameterised WHERE clause so input is never interpolated into SQL.
+   */
+  search(criteria: EventSearchCriteria): Event[] {
+    const clauses: string[] = [];
+    const params: Record<string, unknown> = {};
+    const where = (clause: string, key: string, value: unknown) => {
+      if (value === undefined) return;
+      clauses.push(clause);
+      params[key] = value;
+    };
+    where("name LIKE @name ESCAPE '\\'", 'name', criteria.name && likeContains(criteria.name));
+    where("venue LIKE @venue ESCAPE '\\'", 'venue', criteria.venue && likeContains(criteria.venue));
+    where('category = @category', 'category', criteria.category);
+    where('starts_at >= @from', 'from', criteria.from);
+    where('starts_at <= @to', 'to', criteria.to);
+    where('price >= @minPrice', 'minPrice', criteria.minPrice);
+    where('price <= @maxPrice', 'maxPrice', criteria.maxPrice);
+
+    const sql = `SELECT * FROM events ${clauses.length ? `WHERE ${clauses.join(' AND ')}` : ''}
+                 ORDER BY starts_at ASC, id ASC`;
+    return (this.db.prepare(sql).all(params) as EventRow[]).map(toEvent);
   }
 
   create(event: NewEvent): Event {

@@ -39,6 +39,19 @@ export interface Event {
 export type NewEvent = Omit<Event, 'id'>;
 export type EventChanges = Partial<NewEvent>;
 
+/** Optional filters for catalogue search; every supplied filter must match. */
+export interface EventSearchCriteria {
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  /** Inclusive lower bound on start time. */
+  from?: string;
+  /** Inclusive upper bound on start time. */
+  to?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
 /** Injectable clock so time-dependent rules are deterministic in tests. */
 export type Clock = () => Date;
 export const systemClock: Clock = () => new Date();
