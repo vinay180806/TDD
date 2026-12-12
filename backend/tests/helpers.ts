@@ -6,10 +6,21 @@ import { createServices } from '../src/container';
 
 const TEST_DEPS = { jwtSecret: 'test-secret', jwtExpiresIn: '1h' };
 
+/** A clock tests can move forward to simulate the passage of time. */
+export function controllableClock() {
+  let offsetMs = 0;
+  return {
+    now: () => new Date(Date.now() + offsetMs),
+    advanceDays: (days: number) => {
+      offsetMs += days * 24 * 60 * 60 * 1000;
+    },
+  };
+}
+
 /** Builds a fully wired application backed by a fresh in-memory SQLite database. */
-export function buildTestApp() {
+export function buildTestApp(options: { clock?: () => Date } = {}) {
   const db = createDatabase(':memory:');
-  const app = createApp({ db, ...TEST_DEPS });
+  const app = createApp({ db, ...TEST_DEPS, clock: options.clock });
   return { app, db };
 }
 
