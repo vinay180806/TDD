@@ -47,6 +47,7 @@ events and add seats.
 - 121 automated tests: 95 backend tests with about 98% statement coverage, plus 26 frontend tests.
 - Seat reservation is atomic, so concurrent requests can never oversell an event. A test covers this.
 - The layout is responsive and works on mobile, with accessible dialogs, labels and roles.
+- GitHub Actions CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests with coverage and builds for both apps on every push.
 
 ---
 
@@ -237,6 +238,8 @@ cd frontend
 npm test
 ```
 
+Both apps also have `npm run lint`. CI runs the same lint, test and build steps on every push.
+
 **Backend tests (`backend/tests`)**
 - *Integration tests* call the real Express app with Supertest against a real MongoDB engine
   (`mongodb-memory-server`). Each test file gets its own database, and collections are emptied before each test.
@@ -356,6 +359,18 @@ Full output: [`docs/backend-test-output.txt`](docs/backend-test-output.txt) and
 - **Verification and docs.** Claude ran the app in a browser, exercised each flow (register and login,
   search, book, cancel, admin add seats, duplicate-code error, mobile layout) and captured the screenshots
   in `docs/screenshots`. It also drafted this README and the test report.
+- **Tooling.** Claude drafted the ESLint config and the GitHub Actions workflow. All checks were run locally before committing.
+
+**Transparency**
+
+- **Co-authorship.** Every commit in this repository was made with AI assistance, so every commit message
+  ends with the trailer `Co-authored-by: Claude Code <AI@users.noreply.github.com>`.
+- **Full chat history.** The complete, unedited Claude Code session logs are in [`prompts/`](prompts/), as
+  the `.jsonl` files Claude Code saves. There are several files because I rewound the conversation to an
+  earlier point a few times, and each rewind continues in a new log file. The only changes are the
+  redactions the brief allows: email addresses and my local user name in file paths. The script that did
+  this is [`scripts/export-prompts.mjs`](scripts/export-prompts.mjs); it also checks that every line is
+  still valid JSON.
 
 **Reflection**
 
